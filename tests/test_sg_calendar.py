@@ -620,6 +620,10 @@ class FreshaTest(unittest.TestCase):
                              L.parse_fresha("f2", "2026-11-02T07:00:00Z", "予約が更新されました", body)], *PERIOD)
         self.assertTrue(lg.anomalies)
 
+    def test_account_notice_with_koshin_is_ignored(self):
+        self.assertIsNone(L.parse_fresha("x", "2026-11-05T09:12:07Z", "ワークスペースへのアクセスが更新されました",
+                                         "権限レベルがMediumからHighに変更されました。"))
+
     def test_booking_mail_without_readable_date_stops(self):
         ev = L.parse_fresha("f3", "2026-11-02T07:00:00Z", "新規予約", "予約が確定しました\n(no date)")
         self.assertTrue(L.build_ledger([ev], *PERIOD).anomalies)

@@ -130,8 +130,10 @@ def classify_fresha(subject, body):
     s = subject.lower()
     if "キャンセル" in subject or "cancel" in s:
         return KIND_CANCELLED
-    if any(w in subject for w in ("変更", "日時変更", "更新")) or any(
-            w in s for w in ("reschedul", "changed", "moved", "updated")):
+    updated = ("予約" in subject and "更新" in subject) or (
+        "updated" in s and any(w in s for w in ("appointment", "booking")))   # 予約の更新だけ (アカウント通知は除く)
+    if updated or any(w in subject for w in ("変更", "日時変更")) or any(
+            w in s for w in ("reschedul", "changed", "moved")):
         return KIND_CHANGED
     if "新規予約" in subject or "予約が確定" in body or "new appointment" in s or "new booking" in s:
         return KIND_BOOKED

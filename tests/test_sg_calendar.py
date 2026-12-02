@@ -604,6 +604,22 @@ class FreshaTest(unittest.TestCase):
                             *PERIOD)
         self.assertTrue(lg.anomalies)
 
+    def test_updated_notice_moves_the_only_booking_of_that_customer(self):
+        body = ("予約：3C03686C が更新されました\n予約番号：3C03686Cの予約が更新されました。\n"
+                "Noriko Make Up Session 50mins\n土曜日, 21 11月 2026, 13:00\n顧客の詳細情報：\nJiaMin P\n")
+        ev = L.parse_fresha("f2", "2026-11-02T07:00:00Z", "予約が更新されました", body)
+        self.assertEqual(ev.kind, "changed")
+        lg = L.build_ledger([fresha("f1", 22, "17:00", "2026-11-01T07:00:00Z"), ev], *PERIOD)
+        self.assertEqual(lg.booked_slots(), {"2026-11-21": ["13:00"]})
+        self.assertEqual(lg.anomalies, [])
+
+    def test_updated_notice_with_two_bookings_of_that_customer_stops(self):
+        body = "予約が更新されました\n土曜日, 21 11月 2026, 13:00\n顧客の詳細情報：\nJiaMin P\n"
+        lg = L.build_ledger([fresha("f1", 22, "17:00", "2026-11-01T07:00:00Z"),
+                             fresha("f3", 15, "17:00", "2026-11-01T08:00:00Z"),
+                             L.parse_fresha("f2", "2026-11-02T07:00:00Z", "予約が更新されました", body)], *PERIOD)
+        self.assertTrue(lg.anomalies)
+
     def test_booking_mail_without_readable_date_stops(self):
         ev = L.parse_fresha("f3", "2026-11-02T07:00:00Z", "新規予約", "予約が確定しました\n(no date)")
         self.assertTrue(L.build_ledger([ev], *PERIOD).anomalies)

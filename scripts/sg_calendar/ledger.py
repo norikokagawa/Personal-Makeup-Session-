@@ -130,7 +130,8 @@ def classify_fresha(subject, body):
     s = subject.lower()
     if "キャンセル" in subject or "cancel" in s:
         return KIND_CANCELLED
-    if any(w in subject for w in ("変更", "日時変更")) or any(w in s for w in ("reschedul", "changed", "moved")):
+    if any(w in subject for w in ("変更", "日時変更", "更新")) or any(
+            w in s for w in ("reschedul", "changed", "moved", "updated")):
         return KIND_CHANGED
     if "新規予約" in subject or "予約が確定" in body or "new appointment" in s or "new booking" in s:
         return KIND_BOOKED
@@ -188,10 +189,20 @@ def _apply_fresha(ledger, ev, in_period):
         return
     if ev.kind == KIND_CHANGED:
         if ev.previous_slot is None:
-            if in_period(ev.slot):
-                ledger.anomalies.append(
-                    f"{ev.message_id}: Fresha change notice without the previous date ({ev.slot})")
-            return
+            # 「予約が更新されました」は新しい日時だけを書く。同じお客様の有効な予約が
+            # ちょうど1件なら、それを動かす (0件・2件以上は推測せず停止して確認)。
+            mine = [no for no, r in ledger.reservations.items()
+                    if no.startswith("fresha|") and r["state"] != KIND_CANCELLED and ev.customer
+                    and no.endswith("|" + ev.customer)]
+            if len(mine) == 1 and ledger.reservations[mine[0]]["slot"] == ev.slot:
+                ledger.reservations[mine[0]]["history"].append(ev.message_id)   # 日時は同じ (内容の更新)
+                return
+            if len(mine) != 1:
+                if in_period(ev.slot):
+                    ledger.anomalies.append(
+                        f"{ev.message_id}: Fresha change notice without the previous date ({ev.slot})")
+                return
+            ev.previous_slot = ledger.reservations[mine[0]]["slot"]
         old = find(ev.previous_slot)
         if old is None:
             if in_period(ev.slot) or in_period(ev.previous_slot):

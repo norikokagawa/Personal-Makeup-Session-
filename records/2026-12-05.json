@@ -1,12 +1,12 @@
 {
   "items": {
     "FEED": {
-      "state": "prepared",
-      "attempts": 0,
+      "state": "publishing",
+      "attempts": 1,
       "container": "18650233753034614",
       "children": null,
       "error": null,
-      "updated_at": "2026-12-04T20:21:57+00:00"
+      "updated_at": "2026-12-04T21:10:00+00:00"
     }
   }
 }

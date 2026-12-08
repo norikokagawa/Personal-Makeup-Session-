@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """
-One-page December design (page 5): draws the two master images that the daily run composes from.
+One-page month designs: draws the two master images that the daily run composes from.
 
-  open_p5.png   : every time slot available (dark grey)
-  booked_p5.png : every time slot booked (deep red + strikethrough)
+  open_p<n>.png   : every time slot available (dark grey)
+  booked_p<n>.png : every time slot booked (deep red + strikethrough)
 
 The two images are identical except inside the time-slot text, exactly like the Canva masters
-of pages 1-4, so compose.py finds each slot from their difference. Page 5 shows the slots of
-pages 3 and 4 (December, minus REMOVED_DATES) as two equal blocks of dates; its layout entry is written from them.
-Run this only when the design or the December dates/times change:
+of pages 1-4, so compose.py finds each slot from their difference. Each page shows one month
+as two equal blocks of dates; its layout entry is written from them.
+  page 5 = December: the slots of pages 3 and 4 (minus REMOVED_DATES, plus EXTRA_SLOTS)
+  page 6 = January 2027: JANUARY_DATES with WEEKEND_TIMES (Sat/Sun) or WEEKDAY_TIMES
+Run this only when the design or the dates/times change:
 
-  python3 scripts/sg_calendar/month_master.py            # writes assets/sg_masters/*_p5.png + layout
+  python3 scripts/sg_calendar/month_master.py [page ...]   # writes assets/sg_masters/*_p<n>.png + layout
 
 Fonts: Cormorant Garamond (assets/fonts, OFL) and Inter (system font, `fonts-inter`; set
 INTER_FONT_DIR if it is elsewhere). The daily run does not need the fonts, only the PNGs.
@@ -29,7 +31,7 @@ MASTERS = ROOT / "assets" / "sg_masters"
 CORMORANT = ROOT / "assets" / "fonts" / "CormorantGaramond-wght.ttf"
 INTER_DIR = Path(os.environ.get("INTER_FONT_DIR", "/usr/share/fonts/opentype/inter"))
 
-PAGE, SOURCE_PAGES = 5, (3, 4)
+SOURCE_PAGES = (3, 4)
 REMOVED_DATES = {"2026-12-10", "2026-12-17"}   # taken off the calendar (no sessions)
 EXTRA_SLOTS = [{"date": "2026-12-01", "time": "15:00", "row": 4}]   # booked outside the original times
 SIZE = (1080, 1350)
@@ -37,7 +39,16 @@ BG = (244, 243, 239)
 INK, SOFT, RULE = (92, 88, 84), (140, 134, 127), (222, 218, 211)
 RED = (150, 58, 52)            # booked slots and Sundays
 DATE, TIME = (88, 84, 80), (60, 57, 54)
-LEFT, RIGHT, TOP, BLOCK_GAP, STEP, ROWS_PER_BLOCK = 115, 965, 380, 70, 58, 5
+LEFT, RIGHT, TOP, BLOCK_GAP, STEP, ROWS_PER_BLOCK = 115, 965, 380, 70, 58, 5   # page 5
+
+JANUARY_DATES = (["2027-01-02", "2027-01-03", "2027-01-05", "2027-01-06", "2027-01-07"],
+                 ["2027-01-09", "2027-01-10", "2027-01-12", "2027-01-13", "2027-01-14"])
+WEEKEND_TIMES = ["10:00", "11:00", "12:00", "14:00", "15:00", "16:00"]
+WEEKDAY_TIMES = ["10:00", "11:00", "12:00", "13:00"]
+# page -> spacing (6 rows in January, so the rows are a little tighter)
+GEOMETRY = {5: dict(top=TOP, gap=BLOCK_GAP, step=STEP, rows=ROWS_PER_BLOCK),
+            6: dict(top=370, gap=56, step=50, rows=6)}
+PAGES = tuple(GEOMETRY)
 
 
 def cormorant(size, weight):
@@ -66,9 +77,27 @@ def spaced(d, cx, y, text, font, fill, track, features=None):
     return total
 
 
-def blocks(layout):
-    """[(dates, slots)] for the two blocks: the December dates of pages 3-4 minus REMOVED_DATES,
-    split evenly (first half on top). Each slot keeps its time row from pages 3-4."""
+def january_blocks():
+    """[(dates, slots)] for January: weekend dates get WEEKEND_TIMES, weekdays WEEKDAY_TIMES."""
+    out = []
+    for part in JANUARY_DATES:
+        mine = []
+        for ds in part:
+            times = WEEKEND_TIMES if dt.date.fromisoformat(ds).weekday() >= 5 else WEEKDAY_TIMES
+            mine += [{"date": ds, "time": t, "row": i} for i, t in enumerate(times)]
+        out.append((part, mine))
+    return out
+
+
+def blocks(layout, page=5):
+    """[(dates, slots)] for the two blocks. Page 5: the December dates of pages 3-4 minus
+    REMOVED_DATES, split evenly (first half on top); each slot keeps its time row from pages 3-4."""
+    rows = GEOMETRY[page]["rows"]
+    if page == 6:
+        out = january_blocks()
+        if len(out[0][0]) != len(out[1][0]) or max(s["row"] for _, m in out for s in m) >= rows:
+            raise ValueError("January blocks must have equal dates and fit the rows")
+        return out
     slots = [s for pg in layout["pages"] if pg["page"] in SOURCE_PAGES for s in pg["slots"]
              if s["date"] not in REMOVED_DATES]
     for extra in EXTRA_SLOTS:
@@ -82,37 +111,39 @@ def blocks(layout):
     out = []
     for part in (dates[:half], dates[half:]):
         mine = [s for s in slots if s["date"] in part]
-        if max(s["row"] for s in mine) >= ROWS_PER_BLOCK:
-            raise ValueError(f"more than {ROWS_PER_BLOCK} times on one date")
+        if max(s["row"] for s in mine) >= rows:
+            raise ValueError(f"more than {rows} times on one date")
         out.append((part, mine))
     return out
 
 
-def page_layout(layout):
-    """Layout entry for page 5: block 1 rows 0-4, block 2 rows 5-9, one column per date."""
+def page_layout(layout, page=5):
+    """Layout entry: block 1 rows 0..rows-1, block 2 the next rows, one column per date."""
+    rows, bl = GEOMETRY[page]["rows"], blocks(layout, page)
     slots = []
-    for bi, (dates, mine) in enumerate(blocks(layout)):
-        slots += [{"date": s["date"], "time": s["time"], "row": s["row"] + bi * ROWS_PER_BLOCK,
+    for bi, (dates, mine) in enumerate(bl):
+        slots += [{"date": s["date"], "time": s["time"], "row": s["row"] + bi * rows,
                    "col": dates.index(s["date"])} for s in mine]
     rows_used = max(s["row"] for s in slots) + 1
-    return {"page": PAGE, "columns": len(blocks(layout)[0][0]), "time_rows": rows_used,
+    return {"page": page, "columns": len(bl[0][0]), "time_rows": rows_used,
             "slots": sorted(slots, key=lambda s: (s["row"], s["col"]))}
 
 
-def draw(layout, booked_style):
+def draw(layout, booked_style, page=5):
+    g = GEOMETRY[page]
     img = Image.new("RGB", SIZE, BG)
     d = ImageDraw.Draw(img)
-    months = sorted({s["date"][:7] for _, mine in blocks(layout) for s in mine})
+    bl = blocks(layout, page)
+    months = sorted({s["date"][:7] for _, mine in bl for s in mine})
     if len(months) != 1:
-        raise ValueError(f"page {PAGE} must show one month, got {months}")
+        raise ValueError(f"page {page} must show one month, got {months}")
     title = dt.date.fromisoformat(months[0] + "-01").strftime("%B  %Y").upper()
     spaced(d, 540, 132, "SINGAPORE", cormorant(60, 400), INK, 24)
     d.line([(495, 222), (585, 222)], fill=RULE, width=1)
     spaced(d, 540, 244, title, cormorant(24, 500), SOFT, 8, ["lnum"])
-    bl = blocks(layout)
     cw = (RIGHT - LEFT) / len(bl[0][0])
     for bi, (dates, mine) in enumerate(bl):
-        y0 = TOP + bi * (102 + ROWS_PER_BLOCK * STEP + BLOCK_GAP)
+        y0 = g["top"] + bi * (102 + g["rows"] * g["step"] + g["gap"])
         for ci, ds in enumerate(dates):
             cx, day = LEFT + cw * (ci + 0.5), dt.date.fromisoformat(ds)
             sunday = day.weekday() == 6
@@ -121,7 +152,7 @@ def draw(layout, booked_style):
         d.line([(LEFT + 20, y0 + 80), (RIGHT - 20, y0 + 80)], fill=RULE, width=1)
         for s in mine:
             cx = LEFT + cw * (dates.index(s["date"]) + 0.5)
-            ty = y0 + 102 + s["row"] * STEP
+            ty = y0 + 102 + s["row"] * g["step"]
             col = RED if booked_style else TIME
             w = spaced(d, cx, ty, display_time(s["time"]), inter(19, "ExtraLight"), col, 2.4)
             if booked_style:
@@ -129,15 +160,17 @@ def draw(layout, booked_style):
     return img
 
 
-def main():
+def main(pages):
     layout = json.loads(LAYOUT.read_text())
-    draw(layout, False).save(MASTERS / f"open_p{PAGE}.png")
-    draw(layout, True).save(MASTERS / f"booked_p{PAGE}.png")
-    entry = page_layout(layout)
-    layout["pages"] = [pg for pg in layout["pages"] if pg["page"] != PAGE] + [entry]
+    for page in pages:
+        draw(layout, False, page).save(MASTERS / f"open_p{page}.png")
+        draw(layout, True, page).save(MASTERS / f"booked_p{page}.png")
+        entry = page_layout(layout, page)
+        layout["pages"] = sorted([pg for pg in layout["pages"] if pg["page"] != page] + [entry],
+                                 key=lambda pg: pg["page"])
+        print(f"wrote open/booked_p{page}.png and layout page {page} ({len(entry['slots'])} slots)")
     LAYOUT.write_text(json.dumps(layout, ensure_ascii=False, indent=1) + "\n")
-    print(f"wrote open/booked_p{PAGE}.png and layout page {PAGE} ({len(entry['slots'])} slots)")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main([int(a) for a in sys.argv[1:]] or PAGES))

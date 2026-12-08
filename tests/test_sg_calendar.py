@@ -674,6 +674,45 @@ class DecemberTest(unittest.TestCase):
             self.assertEqual([p.name for p in paths], ["page_3.png", "page_4.png"])
 
 
+class OnePageJanuaryTest(unittest.TestCase):
+    """page 6: 1月 (2027) を1枚にまとめたデザイン。土日 10,11,12,2,3,4時 / 火水木 10,11,12,1時。"""
+
+    def setUp(self):
+        self.layout = compose.load_layout()
+        self.page = {pg["page"]: pg for pg in self.layout["pages"]}[6]
+
+    def test_page6_has_the_january_slots(self):
+        slots = [(s["date"], s["time"]) for s in self.page["slots"]]
+        self.assertEqual(len(slots), len(set(slots)))
+        self.assertEqual(len(slots), 4 * 6 + 6 * 4)
+        self.assertEqual(sorted({d for d, _ in slots}),
+                         ["2027-01-02", "2027-01-03", "2027-01-05", "2027-01-06", "2027-01-07",
+                          "2027-01-09", "2027-01-10", "2027-01-12", "2027-01-13", "2027-01-14"])
+        self.assertEqual(sorted(t for d, t in slots if d == "2027-01-03"),
+                         ["10:00", "11:00", "12:00", "14:00", "15:00", "16:00"])
+        self.assertEqual(sorted(t for d, t in slots if d == "2027-01-12"),
+                         ["10:00", "11:00", "12:00", "13:00"])
+
+    def test_page6_layout_matches_the_generator(self):
+        from sg_calendar import month_master
+        self.assertEqual(month_master.page_layout(self.layout, 6), self.page)
+
+    def test_page6_composes_with_booked_slots(self):
+        booked = {("2027-01-02", "14:00"), ("2027-01-03", "10:00"), ("2027-01-14", "13:00")}
+        with tempfile.TemporaryDirectory() as d:
+            (p6,) = compose.build_pages(THUMBS, booked, d, self.layout, pages=[6])
+            o, b = Image.open(THUMBS / "open_p6.png"), Image.open(THUMBS / "booked_p6.png")
+            boxes = compose.slot_boxes(o, b, self.page)
+            compose.verify(Image.open(p6), o, b, boxes, booked)
+
+    def test_posted_page_and_caption(self):
+        self.assertEqual(RD.CONFIG["pages"], [6])
+        self.assertEqual(RD.active_pages("2026-12-08", self.layout), [6])
+        self.assertEqual(RD.active_pages("2027-01-14", self.layout), [6])
+        self.assertIn("\nJanuary bookings are now open.", RD.caption_for([6], self.layout))
+        self.assertNotIn("December", RD.caption_for([6], self.layout))
+
+
 class OnePageDecemberTest(unittest.TestCase):
     """page 5: 12月を1枚にまとめたデザイン (pages 3-4 の枠を上下2段に並べる)。"""
 
@@ -703,9 +742,7 @@ class OnePageDecemberTest(unittest.TestCase):
             boxes = compose.slot_boxes(o, b, self.pages[5])
             compose.verify(Image.open(p5), o, b, boxes, booked)
 
-    def test_posted_page_and_caption(self):
-        self.assertEqual(RD.CONFIG["pages"], [5])
-        self.assertEqual(RD.active_pages("2026-12-20", self.layout), [5])
+    def test_december_caption(self):
         self.assertIn("\nDecember bookings are now open.", RD.caption_for([5], self.layout))
 
     @mock.patch.dict(RD.CONFIG, {"pages": [5]})

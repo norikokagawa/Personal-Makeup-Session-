@@ -72,12 +72,15 @@ def active_pages(day, layout=None):
 
 
 def caption_for(pages, layout=None):
-    """config/sg_caption.txt with {months} = the months on the posted pages ("November and December")."""
+    """config/sg_caption.txt with {months} ("November and December"), {months_amp} ("December & January")
+    and {visits} ("visits", or "visit" for one month) from the posted pages."""
     layout = layout or compose.load_layout()
     yms = sorted({s["date"][:7] for pg in layout["pages"] if pg["page"] in pages for s in pg["slots"]})
     months = [MONTHS[int(ym[5:7]) - 1] for ym in yms]
     text = months[0] if len(months) == 1 else ", ".join(months[:-1]) + " and " + months[-1]
-    return CAPTION_PATH.read_text().strip().replace("{months}", text)
+    amp = " & ".join(months)                                    # "December & January"
+    return (CAPTION_PATH.read_text().strip().replace("{months}", text).replace("{months_amp}", amp)
+            .replace("{visits}", "visits" if len(months) > 1 else "visit"))
 
 
 def posted_items():

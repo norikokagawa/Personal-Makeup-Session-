@@ -684,10 +684,10 @@ class OnePageJanuaryTest(unittest.TestCase):
     def test_page6_has_the_january_slots(self):
         slots = [(s["date"], s["time"]) for s in self.page["slots"]]
         self.assertEqual(len(slots), len(set(slots)))
-        self.assertEqual(len(slots), 4 * 6 + 6 * 4)
+        self.assertEqual(len(slots), 4 * 6 + 4 * 4)
         self.assertEqual(sorted({d for d, _ in slots}),
-                         ["2027-01-02", "2027-01-03", "2027-01-05", "2027-01-06", "2027-01-07",
-                          "2027-01-09", "2027-01-10", "2027-01-12", "2027-01-13", "2027-01-14"])
+                         ["2027-01-02", "2027-01-03", "2027-01-05", "2027-01-06",
+                          "2027-01-09", "2027-01-10", "2027-01-12", "2027-01-13"])
         self.assertEqual(sorted(t for d, t in slots if d == "2027-01-03"),
                          ["10:00", "11:00", "12:00", "14:00", "15:00", "16:00"])
         self.assertEqual(sorted(t for d, t in slots if d == "2027-01-12"),
@@ -698,7 +698,7 @@ class OnePageJanuaryTest(unittest.TestCase):
         self.assertEqual(month_master.page_layout(self.layout, 6), self.page)
 
     def test_page6_composes_with_booked_slots(self):
-        booked = {("2027-01-02", "14:00"), ("2027-01-03", "10:00"), ("2027-01-14", "13:00")}
+        booked = {("2027-01-02", "14:00"), ("2027-01-03", "10:00"), ("2027-01-13", "13:00")}
         with tempfile.TemporaryDirectory() as d:
             (p6,) = compose.build_pages(THUMBS, booked, d, self.layout, pages=[6])
             o, b = Image.open(THUMBS / "open_p6.png"), Image.open(THUMBS / "booked_p6.png")

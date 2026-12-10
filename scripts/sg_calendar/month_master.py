@@ -47,7 +47,7 @@ WEEKEND_TIMES = ["10:00", "11:00", "12:00", "14:00", "15:00", "16:00"]
 WEEKDAY_TIMES = ["10:00", "11:00", "12:00", "13:00"]
 # page -> spacing (6 rows in January, so the rows are a little tighter)
 GEOMETRY = {5: dict(top=TOP, gap=BLOCK_GAP, step=STEP, rows=ROWS_PER_BLOCK),
-            6: dict(top=370, gap=56, step=50, rows=6)}
+            6: dict(top=370, gap=56, step=50, rows=6, title=(34, 10, 238))}
 PAGES = tuple(GEOMETRY)
 
 
@@ -140,7 +140,8 @@ def draw(layout, booked_style, page=5):
     title = dt.date.fromisoformat(months[0] + "-01").strftime("%B  %Y").upper()
     spaced(d, 540, 132, "SINGAPORE", cormorant(60, 400), INK, 24)
     d.line([(495, 222), (585, 222)], fill=RULE, width=1)
-    spaced(d, 540, 244, title, cormorant(24, 500), SOFT, 8, ["lnum"])
+    size, track, ty = g.get("title", (24, 8, 244))       # (font size, letter spacing, top)
+    spaced(d, 540, ty, title, cormorant(size, 500), SOFT, track, ["lnum"])
     cw = (RIGHT - LEFT) / len(bl[0][0])
     for bi, (dates, mine) in enumerate(bl):
         y0 = g["top"] + bi * (102 + g["rows"] * g["step"] + g["gap"])

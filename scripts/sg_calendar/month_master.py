@@ -46,7 +46,7 @@ JANUARY_DATES = (["2027-01-02", "2027-01-03", "2027-01-05", "2027-01-06"],
 WEEKEND_TIMES = ["10:00", "11:00", "12:00", "14:00", "15:00", "16:00"]
 WEEKDAY_TIMES = ["10:00", "11:00", "12:00", "13:00"]
 # page -> spacing (6 rows in January, so the rows are a little tighter)
-GEOMETRY = {5: dict(top=TOP, gap=BLOCK_GAP, step=STEP, rows=ROWS_PER_BLOCK),
+GEOMETRY = {5: dict(top=TOP, gap=BLOCK_GAP, step=STEP, rows=ROWS_PER_BLOCK, title=(34, 10, 238)),
             6: dict(top=370, gap=56, step=50, rows=6, title=(34, 10, 238))}
 PAGES = tuple(GEOMETRY)
 

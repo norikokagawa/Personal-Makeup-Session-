@@ -297,9 +297,23 @@ def instagram_client(probe=False):
 def load_record(day):
     if DRY_RUN:
         p = OUT / f"record_{day}.json"
-        return json.loads(p.read_text()) if p.exists() else {}
-    raw = read_branch_file(f"records/{day}.json")
-    return json.loads(raw) if raw else {}
+        rec = json.loads(p.read_text()) if p.exists() else {}
+    else:
+        raw = read_branch_file(f"records/{day}.json")
+        rec = json.loads(raw) if raw else {}
+    return allow_repost(day, rec)
+
+
+def allow_repost(day, rec):
+    """config repost_days: on those days the feed is posted once more with the current pages
+    (e.g. 12/10: December added after January alone was already out). The earlier feed is kept
+    as earlier_FEED, and repost_pages stops a third post."""
+    if day in CONFIG.get("repost_days", []) and rec.get("repost_pages") != CONFIG["pages"]:
+        items = rec.setdefault("items", {})
+        if "FEED" in items:
+            items["earlier_FEED"] = items.pop("FEED")
+        rec["repost_pages"] = list(CONFIG["pages"])
+    return rec
 
 
 def record_saver(day):

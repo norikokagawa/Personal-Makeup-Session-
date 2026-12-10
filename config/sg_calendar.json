@@ -82,6 +82,10 @@
       "13:00"
     ]
   ],
+  "_repost_days": "この日は今の pages でもう一度フィードを投稿する (前の投稿は records の earlier_FEED に残る)。",
+  "repost_days": [
+    "2026-12-10"
+  ],
   "acknowledged_inquiries": [
     "1a12b734c679291d"
   ],

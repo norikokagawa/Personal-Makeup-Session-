@@ -715,6 +715,20 @@ class OnePageJanuaryTest(unittest.TestCase):
         self.assertNotIn("December", RD.caption_for([6], self.layout))
 
 
+class RepostDayTest(unittest.TestCase):
+    def test_repost_once_with_current_pages(self):
+        rec = {"items": {"FEED": {"state": "published", "media_id": "1"}}}
+        with mock.patch.dict(RD.CONFIG, {"repost_days": ["2026-12-10"], "pages": [5, 6]}):
+            rec = RD.allow_repost("2026-12-10", rec)
+            self.assertNotIn("FEED", rec["items"])
+            self.assertEqual(rec["items"]["earlier_FEED"]["media_id"], "1")
+            rec["items"]["FEED"] = {"state": "published", "media_id": "2"}
+            rec = RD.allow_repost("2026-12-10", rec)          # 2回目は投稿済みのまま
+            self.assertEqual(rec["items"]["FEED"]["media_id"], "2")
+            other = {"items": {"FEED": {"state": "published"}}}
+            self.assertIn("FEED", RD.allow_repost("2026-12-11", other)["items"])
+
+
 class OnePageDecemberTest(unittest.TestCase):
     """page 5: 12月を1枚にまとめたデザイン (pages 3-4 の枠を上下2段に並べる)。"""
 

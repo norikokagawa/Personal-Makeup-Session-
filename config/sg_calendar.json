@@ -14,6 +14,7 @@
     ]
   },
   "pages": [
+    5,
     6
   ],
   "period": [
@@ -84,5 +85,5 @@
   "acknowledged_inquiries": [
     "1a12b734c679291d"
   ],
-  "_pages": "12/8 から1月を1枚にまとめたデザイン (page 6、scripts/sg_calendar/month_master.py で作る元画像) だけ投稿。12月 (page 5) の投稿は終了。"
+  "_pages": "12/10 から12月 (page 5) と1月 (page 6) の2枚をカルーセルで投稿。12/31 を過ぎると page 5 は自動で外れ、1月だけの画像投稿になる。"
 }

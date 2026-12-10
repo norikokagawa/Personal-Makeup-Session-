@@ -706,8 +706,10 @@ class OnePageJanuaryTest(unittest.TestCase):
             compose.verify(Image.open(p6), o, b, boxes, booked)
 
     def test_posted_page_and_caption(self):
-        self.assertEqual(RD.CONFIG["pages"], [6])
-        self.assertEqual(RD.active_pages("2026-12-08", self.layout), [6])
+        self.assertEqual(RD.CONFIG["pages"], [5, 6])
+        self.assertEqual(RD.active_pages("2026-12-10", self.layout), [5, 6])
+        self.assertEqual(RD.active_pages("2027-01-01", self.layout), [6])
+        self.assertIn("\nDecember and January bookings are now open.", RD.caption_for([5, 6], self.layout))
         self.assertEqual(RD.active_pages("2027-01-14", self.layout), [6])
         self.assertIn("\nJanuary bookings are now open.", RD.caption_for([6], self.layout))
         self.assertNotIn("December", RD.caption_for([6], self.layout))

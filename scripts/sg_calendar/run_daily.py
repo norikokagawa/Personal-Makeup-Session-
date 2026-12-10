@@ -74,8 +74,8 @@ def active_pages(day, layout=None):
 def caption_for(pages, layout=None):
     """config/sg_caption.txt with {months} = the months on the posted pages ("November and December")."""
     layout = layout or compose.load_layout()
-    nums = sorted({int(s["date"][5:7]) for pg in layout["pages"] if pg["page"] in pages for s in pg["slots"]})
-    months = [MONTHS[m - 1] for m in nums]
+    yms = sorted({s["date"][:7] for pg in layout["pages"] if pg["page"] in pages for s in pg["slots"]})
+    months = [MONTHS[int(ym[5:7]) - 1] for ym in yms]
     text = months[0] if len(months) == 1 else ", ".join(months[:-1]) + " and " + months[-1]
     return CAPTION_PATH.read_text().strip().replace("{months}", text)
 

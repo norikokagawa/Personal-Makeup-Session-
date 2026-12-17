@@ -1,7 +1,7 @@
-# 12/17 のストーリーズ
+# 12/18 のストーリーズ
 
 画像を長押しして保存 → ストーリーズで投稿し、リンクスタンプ (予約ページ) を付けてください。
 
 ## 1枚目
 
-![1枚目](https://raw.githubusercontent.com/norikokagawa/Personal-Makeup-Session-/instagram-media/media/2026-12-17/story_p6.jpg)
+![1枚目](https://raw.githubusercontent.com/norikokagawa/Personal-Makeup-Session-/instagram-media/media/2026-12-18/story_p6.jpg)

@@ -1,12 +1,14 @@
 {
   "items": {
     "FEED": {
-      "state": "publishing",
+      "state": "published",
       "attempts": 1,
       "container": "18657707932034614",
       "children": null,
       "error": null,
-      "updated_at": "2026-12-21T21:10:00+00:00"
+      "updated_at": "2026-12-21T21:10:08+00:00",
+      "media_id": "18087936563528564",
+      "published_at": "2026-12-21T21:10:08+00:00"
     }
   }
 }

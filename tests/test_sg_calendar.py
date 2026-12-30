@@ -664,8 +664,8 @@ class DecemberTest(unittest.TestCase):
         self.assertEqual(RD.active_pages("2026-11-30", self.layout), [1, 2, 3, 4])
         self.assertEqual(RD.active_pages("2026-12-01", self.layout), [3, 4])
         self.assertEqual(RD.active_pages("2026-12-20", self.layout), [3, 4])
-        self.assertIn("Bookings for my November and December visits are now open.", RD.caption_for([1, 2, 3, 4], self.layout))
-        self.assertIn("\nBookings for my December visit are now open.", RD.caption_for([3, 4], self.layout))
+        self.assertIn("\nSingapore, November & December\n", RD.caption_for([1, 2, 3, 4], self.layout))
+        self.assertIn("\nSingapore, December\n", RD.caption_for([3, 4], self.layout))
 
     def test_only_requested_pages_are_built(self):
         booked = {("2026-11-06", "11:00"), ("2026-12-01", "12:00"), ("2026-12-19", "13:00")}
@@ -710,12 +710,12 @@ class OnePageJanuaryTest(unittest.TestCase):
         self.assertEqual(RD.active_pages("2026-12-15", self.layout), [6])
         self.assertEqual(RD.active_pages("2027-01-01", self.layout), [6])
         two = RD.caption_for([5, 6], self.layout)
-        self.assertTrue(two.startswith("Singapore — December & January Visit\n"))
-        self.assertIn("\nBookings for my December and January visits are now open.", two)
+        self.assertTrue(two.startswith("Quiet confidence.\n"))
+        self.assertIn("\nSingapore, December & January\n", two)
         self.assertEqual(RD.active_pages("2027-01-14", self.layout), [6])
         one = RD.caption_for([6], self.layout)
-        self.assertTrue(one.startswith("Singapore — January Visit\n"))
-        self.assertIn("\nBookings for my January visit are now open.", one)
+        self.assertTrue(one.startswith("Quiet confidence.\n"))
+        self.assertIn("\nSingapore, January\n", one)
         self.assertNotIn("December", RD.caption_for([6], self.layout))
 
 
@@ -763,7 +763,7 @@ class OnePageDecemberTest(unittest.TestCase):
             compose.verify(Image.open(p5), o, b, boxes, booked)
 
     def test_december_caption(self):
-        self.assertIn("\nBookings for my December visit are now open.", RD.caption_for([5], self.layout))
+        self.assertIn("\nSingapore, December\n", RD.caption_for([5], self.layout))
 
     @mock.patch.dict(RD.CONFIG, {"pages": [5]})
     def test_single_page_is_posted_as_one_image_not_a_carousel(self):
@@ -803,4 +803,4 @@ class OnePageDecemberTest(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertEqual(calls[0][0], "image")
         self.assertFalse(calls[0][3])
-        self.assertIn("Bookings for my December visit are now open.", calls[0][2])
+        self.assertIn("\nSingapore, December\n", calls[0][2])

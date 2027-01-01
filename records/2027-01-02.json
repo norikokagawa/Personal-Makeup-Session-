@@ -1,7 +1,7 @@
 {
   "items": {
     "FEED": {
-      "state": "publishing",
+      "state": "published",
       "attempts": 1,
       "container": "18662346004034614",
       "children": [
@@ -12,7 +12,9 @@
         "18662345980034614"
       ],
       "error": null,
-      "updated_at": "2027-01-01T21:05:00+00:00"
+      "updated_at": "2027-01-01T21:05:06+00:00",
+      "media_id": "18352890436284100",
+      "published_at": "2027-01-01T21:05:06+00:00"
     }
   }
 }

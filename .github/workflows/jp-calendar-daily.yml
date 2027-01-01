@@ -4,6 +4,11 @@ name: JP calendar — daily Instagram (日本セッションの空き状況)
 # 期間は config/jp_calendar.json の posting_window。期間外は何もしない。
 on:
   workflow_dispatch:
+  # GitHub の schedule は数時間遅れることがある。SG のカレンダーは cron-job.org が 04:20 SGT に
+  # 正確に起動しているので、それに連動して始める (下の schedule は予備。二重投稿しない)。
+  workflow_run:
+    workflows: ["SG November calendar — daily Instagram"]
+    types: [requested]
   schedule:
     - cron: '9 20 * * *'      # 04:09 SGT
     - cron: '33 20 * * *'     # 04:33 SGT (予備。二重投稿しない)
@@ -19,6 +24,8 @@ concurrency:
 
 jobs:
   run:
+    # SG を手動で動かしただけの日中は始めない (04:20 の自動起動 = workflow_dispatch のときだけ。時刻は下で確認)
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
@@ -32,13 +39,14 @@ jobs:
         id: run
         env:
           MODE: ${{ github.event.schedule == '41 21 * * *' && 'watchdog' || 'post' }}
-          DRY_RUN: ${{ github.event_name == 'schedule' && 'false' || 'true' }}
-          AUTO_PUBLISH: ${{ github.event_name == 'schedule' && 'true' || 'false' }}
+          DRY_RUN: ${{ contains(fromJSON('["schedule","workflow_run"]'), github.event_name) && 'false' || 'true' }}
+          AUTO_PUBLISH: ${{ contains(fromJSON('["schedule","workflow_run"]'), github.event_name) && 'true' || 'false' }}
           MEDIA_BRANCH: instagram-media-jp
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
           SG_OUT_DIR: out
+          MORNING_ONLY: ${{ github.event_name == 'workflow_run' && 'true' || 'false' }}
         run: python scripts/jp_calendar/run_daily.py "$MODE"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -47,7 +55,7 @@ jobs:
           path: out/
           if-no-files-found: ignore
       - name: Notify
-        if: failure() && github.event_name == 'schedule'
+        if: failure() && contains(fromJSON('["schedule","workflow_run"]'), github.event_name)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

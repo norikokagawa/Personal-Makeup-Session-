@@ -170,6 +170,8 @@ def main(mode):
     try:
         if not lo <= day <= hi and not sg.DRY_RUN:
             report["status"] = "OUTSIDE_POSTING_WINDOW"
+        elif os.environ.get("MORNING_ONLY") == "true" and now.hour not in (4, 5, 6):
+            report["status"] = "NOT_MORNING"           # 日中に SG を手動で動かしても投稿しない
         elif mode == "watchdog":
             state = sg.load_record(day).get("items", {}).get("FEED", {}).get("state", "missing")
             ok = state == "published" or not active_cities(day)

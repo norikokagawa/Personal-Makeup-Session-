@@ -95,11 +95,6 @@ def city_blocks(city, free):
              for ds, hours in b.items()} for b in city["blocks"]]
 
 
-def ordered(cities, free):
-    """空きのある都市を先に、満席の都市を後に。"""
-    return [c for c in cities if free[c["key"]]] + [c for c in cities if not free[c["key"]]]
-
-
 def caption():
     """Noriko が 2027-01-01 に自分で書いた文をそのまま使う (config/jp_caption.txt)。"""
     return (ROOT / "config" / "jp_caption.txt").read_text().strip()
@@ -119,7 +114,6 @@ def post(report, now):
     if not cities:
         return "TOUR_FINISHED"
     free = open_slots(fetch_events(day), cities)
-    cities = ordered(cities, free)
     text = caption()
     report["open"] = {c["key"]: sorted(" ".join(s) for s in free[c["key"]]) for c in cities}
     report["caption"] = text

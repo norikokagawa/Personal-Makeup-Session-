@@ -21,7 +21,7 @@ class JpCalendar(unittest.TestCase):
                       ev("4249951", "2027-01-24 11:00"))
         self.assertEqual(f["tokyo"], {("2027-02-03", "14:00")})
         self.assertFalse(f["tokushima"] or f["osaka"])
-        self.assertEqual([c["key"] for c in jp.ordered(self.cities, f)][0], "tokyo")
+        self.assertEqual([c["key"] for c in self.cities], ["tokyo", "osaka", "fukuoka", "okinawa", "tokushima"])
         self.assertTrue(jp.caption().startswith("2027 spring"))
         self.assertNotIn("#", jp.caption())
 

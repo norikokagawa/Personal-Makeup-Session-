@@ -100,21 +100,9 @@ def ordered(cities, free):
     return [c for c in cities if free[c["key"]]] + [c for c in cities if not free[c["key"]]]
 
 
-def english(names):
-    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
-
-
-def caption_for(cities, free):
-    some = [c for c in cities if free[c["key"]]]
-    full = [c for c in cities if not free[c["key"]]]
-    lines = ["Quiet confidence.", "", "Personal Makeup Sessions, edited for you.", "Japan, Spring 2027", "",
-             f"A few hours remain in {english([c['en'] for c in some])}."]
-    if full:
-        lines.append(f"{english([c['en'] for c in full])} {'is' if len(full) == 1 else 'are'} fully booked.")
-    lines += ["", "春のセッション、一般のご予約を承っております。", "線のないお時間からお選びください。"]
-    if full:
-        lines.append(f"{'・'.join(c['ja'] for c in full)}は満席となりました。")
-    return "\n".join(lines + ["", "ご予約はプロフィールのリンクから。"])
+def caption():
+    """Noriko が 2027-01-01 に自分で書いた文をそのまま使う (config/jp_caption.txt)。"""
+    return (ROOT / "config" / "jp_caption.txt").read_text().strip()
 
 
 def publish_target(now):
@@ -132,9 +120,9 @@ def post(report, now):
         return "TOUR_FINISHED"
     free = open_slots(fetch_events(day), cities)
     cities = ordered(cities, free)
-    caption = caption_for(cities, free)
+    text = caption()
     report["open"] = {c["key"]: sorted(" ".join(s) for s in free[c["key"]]) for c in cities}
-    report["caption"] = caption
+    report["caption"] = text
     files = []
     for i, c in enumerate(cities, 1):
         p = OUT / f"{i}_{c['key']}.jpg"
@@ -150,22 +138,22 @@ def post(report, now):
     poster = Poster(ig, sg.load_record(day), sg.record_saver(day), publish=sg.AUTO_PUBLISH, prepare=True,
                     wait_until=sg.make_waiter(publish_target(now)))
     if poster.item("FEED")["state"] == "pending":
-        existing = sg.find_feed_today(ig, day, caption)
+        existing = sg.find_feed_today(ig, day, text)
         if existing:
             poster._set("FEED", state="published", media_id=existing, note="found on Instagram")
 
     def feed(ig_):
         if len(urls) == 1:
-            return ig_.create_image(urls[0], caption=caption), None
+            return ig_.create_image(urls[0], caption=text), None
         children = [ig_.create_image(u, carousel_item=True) for u in urls]
         for c in children:
             ig_.wait_finished(c)
-        return ig_.create_carousel(children, caption), children
+        return ig_.create_carousel(children, text), children
 
     item = poster.run_item("FEED", feed)
     if item["state"] == "published":
         if not item.get("media_id"):
-            mid = sg.find_feed_today(ig, day, caption)
+            mid = sg.find_feed_today(ig, day, text)
             if mid:
                 poster._set("FEED", media_id=mid)
         poster.comments_off("FEED")

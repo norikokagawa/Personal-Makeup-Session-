@@ -4,8 +4,6 @@ name: JP calendar — daily Instagram (日本セッションの空き状況)
 # 期間は config/jp_calendar.json の posting_window。期間外は何もしない。
 on:
   workflow_dispatch:
-  push:                       # このブランチへの push は DRY_RUN (投稿しない確認)
-    branches: [claude/jp-calendar]
   schedule:
     - cron: '9 20 * * *'      # 04:09 SGT
     - cron: '33 20 * * *'     # 04:33 SGT (予備。二重投稿しない)
@@ -42,17 +40,6 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           SG_OUT_DIR: out
         run: python scripts/jp_calendar/run_daily.py "$MODE"
-      - name: TMP read captions
-        if: always() && github.event_name == 'push'
-        env:
-          IG_USER_ID: ${{ secrets.IG_USER_ID }}
-          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
-        run: |
-          cd scripts && python -c "
-          import os,json,time
-          from sg_calendar.instagram import Instagram
-          ig=Instagram(os.environ['IG_USER_ID'].strip(),os.environ['META_ACCESS_TOKEN'].strip())
-          print(json.dumps(ig.media_since(int(time.time())-86400),ensure_ascii=False,indent=1))" | tee ../out/captions.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
